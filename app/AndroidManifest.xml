@@ -1,10 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.example.a2dpfix"
-    android:versionCode="22"
-    android:versionName="v1.0">
-    <!-- Android 11+ 包可见性：不声明这些，getPackageInfo / getLaunchIntent 一律返回 null，
-         OOBE 里点 Root / LSPosed 项就跳不过去 -->
+    android:versionCode="23"
+    android:versionName="v1.0.1">
+    <!-- Android 11+ 鍖呭彲瑙佹€э細涓嶅０鏄庤繖浜涳紝getPackageInfo / getLaunchIntent 涓€寰嬭繑鍥?null锛?         OOBE 閲岀偣 Root / LSPosed 椤瑰氨璺充笉杩囧幓 -->
     <queries>
         <package android:name="org.lsposed.manager" />
         <package android:name="com.topjohnwu.magisk" />
@@ -33,7 +32,7 @@
         <meta-data android:name="xposeddescription"
             android:value="Keep A2DP software encoding: restore the disabled offload switch and prevent it from resetting" />
         <meta-data android:name="xposedminversion" android:value="93" />
-        <!-- 静态声明作用域：装完 LSPosed 自动勾选，不用手动找「设置」 -->
+        <!-- 闈欐€佸０鏄庝綔鐢ㄥ煙锛氳瀹?LSPosed 鑷姩鍕鹃€夛紝涓嶇敤鎵嬪姩鎵俱€岃缃€?-->
         <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
     </application>
 </manifest>

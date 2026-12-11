@@ -509,9 +509,7 @@ public class MainActivity extends Activity {
         c1.addView(hair());
         c1.addView(infoRow("root 管理器", val(rootManagerName())));
         c1.addView(hair());
-        c1.addView(infoRow("开发者", val("芜湖0612")));
-        c1.addView(hair());
-        c1.addView(infoRow("开发工具", val("DeepSeek Harness")));
+        c1.addView(infoRow("开发者", val("芜湖0612 × DeepSeek Harness")));
         col.addView(c1, Ui.mb(this, 12));
 
         LinearLayout c2 = Ui.card(this);
@@ -578,6 +576,17 @@ public class MainActivity extends Activity {
         col.addView(oobeList, Ui.mt(this, 16));
 
         wrap.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        // 跳过入口固定在按钮上面，不进滚动区 —— 列表长了也要一眼能看到
+        TextView skip = Ui.text(this, "跳过检测，直接进入 ›", 13, Ui.TEXT2, false);
+        skip.setGravity(Gravity.CENTER);
+        skip.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
+        Ui.tap(skip, () -> {
+            getSharedPreferences("ui", MODE_PRIVATE).edit().putBoolean("oobe_done", true).apply();
+            hideOobe();
+            refresh();
+        });
+        wrap.addView(skip);
 
         LinearLayout btns = Ui.row(this);
         btns.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 16));

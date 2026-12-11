@@ -23,6 +23,8 @@ SP_CE=/data/data/com.android.settings/shared_prefs/a2dpfix.xml
 STATE=/data/adb/a2dpfix_applied
 DESIRED=/data/adb/a2dpfix_desired
 PIDFILE=/data/adb/a2dpfix.pid
+FAILCNT=/data/adb/a2dpfix_failcnt
+ACTLOG=/data/adb/a2dpfix_lastact
 
 # 记下自己的 PID：App 靠它判断脚本在不在跑，部署时也靠它杀旧实例
 echo $$ > "$PIDFILE" 2>/dev/null
@@ -139,9 +141,26 @@ while true; do
     if [ "$act" = "1" ]; then
         if [ "$want" = "1" ]; then
             # 只往软编方向重启：这条路径安全
-            killall audioserver 2>/dev/null
-            killall com.android.bluetooth 2>/dev/null
-            echo "soft: restarted audio/bluetooth" > /data/adb/a2dpfix_last 2>/dev/null
+            # 但有些机型（没装 LSPosed、或系统版本不对）不认这个属性，
+            # 写完马上被改回来。那种情况下每轮都 kill 服务会变成「一直重启蓝牙」。
+            # 所以：两次重启至少隔 30 秒；连续失败 3 次就彻底停手。
+            fails=$(cat "$FAILCNT" 2>/dev/null || echo 0)
+            now=$(date +%s)
+            lastact=$(cat "$ACTLOG" 2>/dev/null || echo 0)
+            if [ "$fails" -ge 3 ]; then
+                echo "align rejected by system, stopped (LSPosed not working?)" > /data/adb/a2dpfix_last 2>/dev/null
+            elif [ $((now - lastact)) -ge 30 ]; then
+                killall audioserver 2>/dev/null
+                killall com.android.bluetooth 2>/dev/null
+                echo "$now" > "$ACTLOG" 2>/dev/null
+                sleep 2
+                re=$(getprop persist.bluetooth.a2dp_offload.disabled)
+                case "$re" in
+                    1|true) echo 0 > "$FAILCNT" 2>/dev/null ;;
+                    *) echo $((fails + 1)) > "$FAILCNT" 2>/dev/null ;;
+                esac
+                echo "soft: restarted audio/bluetooth" > /data/adb/a2dpfix_last 2>/dev/null
+            fi
         else
             # 往 offload 方向：只记录，不重启，等用户重启手机
             echo "offload: marked, waiting for reboot" > /data/adb/a2dpfix_last 2>/dev/null
