@@ -33,6 +33,18 @@
 
 ---
 
+## 截图
+
+| 主页 | 环境检测 |
+|:---:|:---:|
+| <img src="docs/images/home.jpg" width="320"> | <img src="docs/images/oobe.jpg" width="320"> |
+
+| 说明 | 设置 | 关于 |
+|:---:|:---:|:---:|
+| <img src="docs/images/help.jpg" width="240"> | <img src="docs/images/settings.jpg" width="240"> | <img src="docs/images/about.png" width="240"> |
+
+---
+
 ## 要求
 
 | 项 | 要求 |
