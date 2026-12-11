@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.a2dpfix"
+    android:versionCode="22"
+    android:versionName="v1.0">
+    <!-- Android 11+ 包可见性：不声明这些，getPackageInfo / getLaunchIntent 一律返回 null，
+         OOBE 里点 Root / LSPosed 项就跳不过去 -->
+    <queries>
+        <package android:name="org.lsposed.manager" />
+        <package android:name="com.topjohnwu.magisk" />
+        <package android:name="io.github.huskydg.magisk" />
+        <package android:name="me.weishu.kernelsu" />
+        <package android:name="com.resukisu.resukisu" />
+        <package android:name="com.sukisu.ultra" />
+        <package android:name="me.bmax.apatch" />
+        <package android:name="com.android.settings" />
+    </queries>
+    <application
+        android:label="A2DP Soft Fix"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <meta-data android:name="xposedmodule" android:value="true" />
+        <meta-data android:name="xposeddescription"
+            android:value="Keep A2DP software encoding: restore the disabled offload switch and prevent it from resetting" />
+        <meta-data android:name="xposedminversion" android:value="93" />
+        <!-- 静态声明作用域：装完 LSPosed 自动勾选，不用手动找「设置」 -->
+        <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
+    </application>
+</manifest>

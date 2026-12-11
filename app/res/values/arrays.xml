@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LSPosed 静态作用域声明：安装后 LSPosed 会自动勾选这些应用 -->
+    <string-array name="xposed_scope">
+        <item>com.android.settings</item>
+        <item>com.xiaomi.misettings</item>
+    </string-array>
+</resources>

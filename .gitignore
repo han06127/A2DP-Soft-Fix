@@ -1,0 +1,19 @@
+# 密钥 —— 绝对不能提交
+*.jks
+*.keystore
+
+# 编译依赖（自行获取，见 README）
+app/api-82.jar
+
+# 构建产物
+app/out/
+app/libs/
+app/*.apk
+app/*.idsig
+app/res-compiled.zip
+app/classes.dex
+
+# 系统垃圾
+Thumbs.db
+.DS_Store
+desktop.ini
