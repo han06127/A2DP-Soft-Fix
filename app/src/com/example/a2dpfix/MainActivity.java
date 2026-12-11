@@ -671,7 +671,14 @@ public class MainActivity extends Activity {
                 s.hookedAt > 0 ? Ui.Mark.OK : Ui.Mark.WARN,
                 s.hookedAt > 0 ? null : this::openDeveloperSettings));
 
-        // 4. 修复状态：自愈脚本 + 软编对齐，两个状态合成一项
+        // 4. 系统版本
+        boolean romOk = isKnownRom(os);
+        items.add(new OItem("系统版本",
+                romOk ? os + "，已验证" : os + "，没验证过",
+                romOk ? Ui.Mark.OK : Ui.Mark.WARN,
+                null));
+
+        // 5. 修复状态：自愈脚本 + 软编对齐，两个状态合成一项
         String fixSub;
         int fixMode;
         Runnable fixAction;
@@ -695,14 +702,6 @@ public class MainActivity extends Activity {
         items.add(new OItem("修复状态", fixSub, fixMode, fixAction));
 
         for (OItem it : items) oobeList.addView(itemCard(it));
-
-        // 系统版本单独一行小字，不占卡片
-        boolean romOk = isKnownRom(os);
-        TextView sys = Ui.text(this, romOk ? os + " · 已验证" : os + " · 没验证过",
-                12, romOk ? Ui.TEXT3 : Ui.WARN_FG, false);
-        sys.setGravity(Gravity.CENTER);
-        sys.setPadding(0, Ui.dp(this, 6), 0, 0);
-        oobeList.addView(sys);
 
         oobeAllOk = s.rootOk && l.dbOk && l.enabled && l.scopeOk()
                 && isKnownRom(os) && s.scriptRunning && s.aligned();
