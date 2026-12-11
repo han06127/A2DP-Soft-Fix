@@ -2,7 +2,7 @@
 
 小米8（dipper）HyperOS 3 蓝牙音频修复模块：把 A2DP 硬件 offload 换成软件编码，绕开 DSP 的 bug。
 
-**LSPosed 模块 + root 自愈脚本**。作者 [@芜湖0612](https://www.coolapk.com/u/芜湖0612)，界面上参考了 MIUIX 设计语言。
+**LSPosed 模块 + root 自愈脚本**。作者 [@芜湖0612](https://www.coolapk.com/u/芜湖0612) × DeepSeek Harness，界面参考 MIUIX 设计语言。
 
 ---
 
