@@ -1,8 +1,8 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.example.a2dpfix"
-    android:versionCode="26"
-    android:versionName="v1.0.4">
+    android:versionCode="27"
+    android:versionName="v1.0.5">
     <!-- Android 11+ 鍖呭彲瑙佹€э細涓嶅０鏄庤繖浜涳紝getPackageInfo / getLaunchIntent 涓€寰嬭繑鍥?null锛?         OOBE 閲岀偣 Root / LSPosed 椤瑰氨璺充笉杩囧幓 -->
     <queries>
         <package android:name="org.lsposed.manager" />

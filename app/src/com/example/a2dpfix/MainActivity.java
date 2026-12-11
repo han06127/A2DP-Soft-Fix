@@ -635,37 +635,74 @@ public class MainActivity extends Activity {
         oobeList.removeAllViews();
 
         java.util.List<OItem> items = new java.util.ArrayList<>();
+
+        // 1. root
         items.add(new OItem("Root 权限",
                 s.rootOk ? "已授权" : "没拿到 root，点这里去 " + rootManagerName() + " 授权",
                 s.rootOk ? Ui.Mark.OK : Ui.Mark.BAD,
                 s.rootOk ? null : this::openRootManager));
-        items.add(new OItem("LSPosed",
-                l.dbOk ? (l.enabled ? "已激活，模块已注册" : "已激活，但模块还没注册")
-                        : "读不到 LSPosed 配置，点这里去确认",
-                l.dbOk && l.enabled ? Ui.Mark.OK : Ui.Mark.BAD,
-                l.dbOk && l.enabled ? null : this::openLsposed));
-        items.add(new OItem("模块作用域",
-                l.scopeOk() ? "已勾选「设置」和「小米设置」" : "缺作用域，点这里去 LSPosed 勾「设置」",
-                l.scopeOk() ? Ui.Mark.OK : Ui.Mark.BAD,
-                l.scopeOk() ? null : this::openLsposed));
+
+        // 2. LSPosed：激活 / 模块启用 / 作用域，三个状态合成一项
+        String lspdSub;
+        int lspdMode;
+        Runnable lspdAction;
+        if (!l.dbOk) {
+            lspdSub = "读不到配置，点这里去确认";
+            lspdMode = Ui.Mark.BAD;
+            lspdAction = this::openLsposed;
+        } else if (!l.enabled) {
+            lspdSub = "已激活，但模块没启用，点这里去开";
+            lspdMode = Ui.Mark.BAD;
+            lspdAction = this::openLsposed;
+        } else if (!l.scopeOk()) {
+            lspdSub = "缺作用域，点这里去勾「设置」";
+            lspdMode = Ui.Mark.BAD;
+            lspdAction = this::openLsposed;
+        } else {
+            lspdSub = "已激活，作用域含「设置」";
+            lspdMode = Ui.Mark.OK;
+            lspdAction = null;
+        }
+        items.add(new OItem("LSPosed 模块", lspdSub, lspdMode, lspdAction));
+
+        // 3. 模块生效
         items.add(new OItem("模块生效",
                 s.hookedAt > 0 ? "设置进程已注入" : "点这里打开一次开发者选项即可确认",
                 s.hookedAt > 0 ? Ui.Mark.OK : Ui.Mark.WARN,
                 s.hookedAt > 0 ? null : this::openDeveloperSettings));
-        items.add(new OItem("系统版本",
-                isKnownRom(os) ? os + "，已验证" : os + "，没验证过",
-                isKnownRom(os) ? Ui.Mark.OK : Ui.Mark.WARN,
-                null));
-        items.add(new OItem("自愈脚本",
-                s.scriptRunning ? "运行中" : s.scriptDeployed ? "已部署但没在跑，点这里重装" : "未部署，点这里部署",
-                s.scriptRunning ? Ui.Mark.OK : Ui.Mark.BAD,
-                s.scriptRunning ? null : this::onOobeNext));
-        items.add(new OItem("软件编码",
-                s.aligned() ? "三项已对齐" : "还没对齐，点这里一键修复",
-                s.aligned() ? Ui.Mark.OK : Ui.Mark.BAD,
-                s.aligned() ? null : this::onOobeNext));
+
+        // 4. 修复状态：自愈脚本 + 软编对齐，两个状态合成一项
+        String fixSub;
+        int fixMode;
+        Runnable fixAction;
+        if (s.scriptRunning && s.aligned()) {
+            fixSub = "脚本运行中 · 三项已对齐";
+            fixMode = Ui.Mark.OK;
+            fixAction = null;
+        } else if (!s.scriptDeployed && !s.scriptRunning) {
+            fixSub = "还没部署，点这里一键配置";
+            fixMode = Ui.Mark.BAD;
+            fixAction = this::onOobeNext;
+        } else if (!s.aligned()) {
+            fixSub = "脚本没对齐，点这里一键修复";
+            fixMode = Ui.Mark.BAD;
+            fixAction = this::onOobeNext;
+        } else {
+            fixSub = "脚本没在跑，点这里重新部署";
+            fixMode = Ui.Mark.WARN;
+            fixAction = this::onOobeNext;
+        }
+        items.add(new OItem("修复状态", fixSub, fixMode, fixAction));
 
         for (OItem it : items) oobeList.addView(itemCard(it));
+
+        // 系统版本单独一行小字，不占卡片
+        boolean romOk = isKnownRom(os);
+        TextView sys = Ui.text(this, romOk ? os + " · 已验证" : os + " · 没验证过",
+                12, romOk ? Ui.TEXT3 : Ui.WARN_FG, false);
+        sys.setGravity(Gravity.CENTER);
+        sys.setPadding(0, Ui.dp(this, 6), 0, 0);
+        oobeList.addView(sys);
 
         oobeAllOk = s.rootOk && l.dbOk && l.enabled && l.scopeOk()
                 && isKnownRom(os) && s.scriptRunning && s.aligned();
