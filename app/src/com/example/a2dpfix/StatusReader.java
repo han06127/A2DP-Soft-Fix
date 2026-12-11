@@ -100,8 +100,17 @@ final class StatusReader {
         try {
             File dst = new File(ctx.getCacheDir(), "lsp_modules.db");
             String p = dst.getAbsolutePath();
+            // LSPosed 的配置库是 WAL 模式：主库可能只有 4KB 空页，数据都在 -wal 里。
+            // 只复制 .db 会读到一个空库，所以三个文件一起拿。
+            new File(p + "-wal").delete();
+            new File(p + "-shm").delete();
             String out = exec("su", "-c",
-                    "cp /data/adb/lspd/config/modules_config.db '" + p + "' && chmod 644 '" + p + "' && echo OK");
+                    "cp /data/adb/lspd/config/modules_config.db '" + p + "' 2>/dev/null; "
+                            + "cp /data/adb/lspd/config/modules_config.db-wal '" + p + "-wal' 2>/dev/null; "
+                            + "cp /data/adb/lspd/config/modules_config.db-shm '" + p + "-shm' 2>/dev/null; "
+                            // SQLite 打开 WAL 库时，即使只读也要能写 -shm，所以三个文件都得放开
+                            + "chmod 666 '" + p + "' '" + p + "-wal' '" + p + "-shm' 2>/dev/null; "
+                            + "echo OK");
             if (!out.contains("OK")) {
                 r.err = "读不到 LSPosed 配置库";
                 return r;
