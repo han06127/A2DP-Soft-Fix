@@ -48,7 +48,8 @@ final class StatusReader {
         return "F1=/data/user_de/0/com.android.settings/shared_prefs/a2dpfix.xml; "
                 + "F2=/data/data/com.android.settings/shared_prefs/a2dpfix.xml; "
                 + "P=$(getprop persist.bluetooth.a2dp_offload.disabled); "
-                + "C=$(dumpsys media.audio_policy 2>/dev/null | grep -m1 'Config source' | sed 's|.*/||'); "
+                // 小米8（3.0.305）给的是 xml 路径，K90 这类 AIDL HAL 的机器给的是「AIDL HAL」这种描述
+                + "C=$(dumpsys media.audio_policy 2>/dev/null | grep -m1 'Config source' | sed 's/.*Config source: //; s|.*/||'); "
                 + "O=$(dumpsys bluetooth_manager 2>/dev/null | grep -m1 'A2dpOffloadEnabled' | awk '{print $NF}'); "
                 + "D=$(cat /data/adb/a2dpfix_desired 2>/dev/null | head -1); "
                 + "[ -n \"$D\" ] || D=$(sed -n 's/.*name=\"desired\" value=\"\\([a-z]*\\)\".*/\\1/p' \"$F1\" \"$F2\" 2>/dev/null | head -1); "

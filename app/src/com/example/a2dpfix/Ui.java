@@ -167,8 +167,10 @@ final class Ui {
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(Math.max(2f, w * 0.12f));
             if (mode == BAD) {
-                cv.drawLine(cx, cy - r * 0.44f, cx, cy + r * 0.12f, p);
-                cv.drawCircle(cx, cy + r * 0.42f, w * 0.055f, p);
+                // 圆圈 + 叉
+                float d = r * 0.36f;
+                cv.drawLine(cx - d, cy - d, cx + d, cy + d, p);
+                cv.drawLine(cx + d, cy - d, cx - d, cy + d, p);
             } else if (mode == WARN || mode == NEUT) {
                 // 「圆圈一横」= 还没生效 / 未对齐
                 cv.drawLine(cx - r * 0.46f, cy, cx + r * 0.46f, cy, p);
