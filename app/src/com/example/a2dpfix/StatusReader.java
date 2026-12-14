@@ -24,9 +24,11 @@ final class StatusReader {
         boolean scriptDeployed = false;
         String raw = "";
 
-        /** 三项全对齐到软编 */
+        /** 三项全对齐到软编。off 读不到（有些系统版本没有 A2dpOffloadEnabled 这行）时不算错。 */
         boolean aligned() {
-            return "1".equals(prop) && cfg.contains("offload_disabled") && "false".equals(off);
+            return "1".equals(prop)
+                    && cfg.contains("offload_disabled")
+                    && (off.isEmpty() || "false".equals(off));
         }
     }
 
