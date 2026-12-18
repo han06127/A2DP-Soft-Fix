@@ -8,6 +8,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
@@ -39,6 +40,9 @@ public class MainActivity extends Activity {
     private LinearLayout oobeList;
     private TextView oobeSub, oobeBtn;
     private boolean oobeAllOk = false;
+    private boolean oobeDeploying = false;
+    private long oobeDeployStart = 0;
+    private static final long OOBE_DEPLOY_TIMEOUT_MS = 90000;
 
     // 主页控件
     private LinearLayout statusCard;
@@ -52,6 +56,9 @@ public class MainActivity extends Activity {
 
     private StatusReader.S last;
     private boolean busy = false;
+    private boolean fixing = false;
+    private long fixStart = 0;
+    private static final long FIX_TIMEOUT_MS = 60000;
 
     private final Runnable staleGuard = () -> {
         if (busy) {
@@ -60,6 +67,17 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "读取超时：检查 root 授权", Toast.LENGTH_LONG).show();
         }
     };
+
+    // 还没对齐（或脚本还没跑）时，每 2 秒自动再查一次，直到对齐
+    private final Runnable autoPoll = () -> {
+        if (!busy && !fixing && pageHome != null && pageHome.getVisibility() == View.VISIBLE) refresh();
+    };
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (pageHome != null && pageHome.getVisibility() == View.VISIBLE) refresh();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -620,9 +638,9 @@ public class MainActivity extends Activity {
     }
 
     private void detect() {
-        oobeSub.setText("正在检测…");
+        oobeSub.setText(oobeDeploying ? "正在部署…" : "正在检测…");
         oobeBtn.setEnabled(false);
-        oobeBtn.setText("检测中");
+        oobeBtn.setText(oobeDeploying ? "部署中…" : "检测中");
         new Thread(() -> {
             StatusReader.S s = StatusReader.parse(StatusReader.exec("su", "-c", StatusReader.readCmd()));
             StatusReader.Lspd l = StatusReader.readLspd(this, getPackageName());
@@ -682,7 +700,11 @@ public class MainActivity extends Activity {
         String fixSub;
         int fixMode;
         Runnable fixAction;
-        if (s.scriptRunning && s.aligned()) {
+        if (oobeDeploying && !(s.scriptRunning && s.aligned())) {
+            fixSub = "正在部署自愈脚本，等待生效…";
+            fixMode = Ui.Mark.WARN;
+            fixAction = null;
+        } else if (s.scriptRunning && s.aligned()) {
             fixSub = "脚本运行中 · 三项已对齐";
             fixMode = Ui.Mark.OK;
             fixAction = null;
@@ -705,6 +727,19 @@ public class MainActivity extends Activity {
 
         oobeAllOk = s.rootOk && l.dbOk && l.enabled && l.scopeOk()
                 && isKnownRom(os) && s.scriptRunning && s.aligned();
+        if (oobeAllOk) {
+            oobeDeploying = false;
+        } else if (oobeDeploying) {
+            long waited = SystemClock.elapsedRealtime() - oobeDeployStart;
+            if (waited < OOBE_DEPLOY_TIMEOUT_MS) {
+                oobeSub.setText("正在部署自愈脚本，等待生效…（已等 " + (waited / 1000) + " 秒）");
+                oobeBtn.setEnabled(false);
+                oobeBtn.setText("部署中…");
+                main.postDelayed(this::detect, 1500);
+                return;
+            }
+            oobeDeploying = false;
+        }
         oobeSub.setText(oobeAllOk ? "全部就绪，可以开始用了" : "还有几项没准备好，可以点下面自动配置");
         oobeBtn.setEnabled(true);
         oobeBtn.setText(oobeAllOk ? "开始使用" : "一键配置");
@@ -752,7 +787,11 @@ public class MainActivity extends Activity {
         oobeSub.setText("正在部署自愈脚本并切到软件编码…");
         new Thread(() -> {
             StatusReader.exec("su", "-c", buildFixCmd());
-            main.postDelayed(this::detect, 2500);
+            main.post(() -> {
+                oobeDeploying = true;
+                oobeDeployStart = SystemClock.elapsedRealtime();
+                main.postDelayed(this::detect, 1500);
+            });
         }).start();
     }
 
@@ -905,6 +944,33 @@ public class MainActivity extends Activity {
         } else {
             banner.setVisibility(View.GONE);
         }
+
+        // 一键修复后：等到脚本在跑、三项对齐才算完；期间保持「等待生效…」
+        if (fixing) {
+            if (s.aligned() && s.scriptRunning) {
+                fixing = false;
+                fixBtn.setText("一键修复");
+                fixBtn.setEnabled(true);
+                Toast.makeText(this, "软编已生效", Toast.LENGTH_SHORT).show();
+            } else if (SystemClock.elapsedRealtime() - fixStart < FIX_TIMEOUT_MS) {
+                fixBtn.setText("等待生效…");
+                fixBtn.setEnabled(false);
+                main.postDelayed(this::refresh, 1500);
+            } else {
+                fixing = false;
+                fixBtn.setText("一键修复");
+                fixBtn.setEnabled(true);
+                Toast.makeText(this, "等了一会儿还没生效，可以点刷新看看", Toast.LENGTH_LONG).show();
+            }
+        }
+
+        // 开机后脚本还没生效时，自动隔 2 秒再查，直到「脚本在跑 + 已对齐」
+        main.removeCallbacks(autoPoll);
+        boolean wantSoft = !"false".equals(s.desired);
+        if (!fixing && wantSoft && pageHome != null && pageHome.getVisibility() == View.VISIBLE
+                && !(s.aligned() && s.scriptRunning)) {
+            main.postDelayed(autoPoll, 2000);
+        }
     }
 
     private void paint(int bg, int fg, int ringMode, String title, String sub) {
@@ -932,12 +998,14 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             final String out = StatusReader.exec("su", "-c", buildFixCmd());
             main.post(() -> {
-                fixBtn.setText("一键修复");
-                fixBtn.setEnabled(true);
                 String msg = out.isEmpty() || out.contains("deployed")
-                        ? "已修复，正在重新检查" : "修复返回：" + out;
+                        ? "已部署，等音频/蓝牙服务重启生效…" : "修复返回：" + out;
                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
-                main.postDelayed(this::refresh, 2500);
+                fixing = true;
+                fixStart = SystemClock.elapsedRealtime();
+                fixBtn.setText("等待生效…");
+                fixBtn.setEnabled(false);
+                main.postDelayed(this::refresh, 1500);
             });
         }).start();
     }
