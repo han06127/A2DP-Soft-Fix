@@ -101,8 +101,12 @@ done
 sleep 10
 sync_intent
 
-# 上次已经对齐生效的模式（持久化，跨重启保留）
-prev=$(cat "$STATE" 2>/dev/null)
+# 每次开机都当作状态未知：STATE 文件跨重启保留，若上次已是软编、开机后属性
+# 又恰好已经是 1，cur==want && prev==want 会让脚本以为已对齐而跳过重启，
+# 可音频/蓝牙其实是按 offload 起起来的。所以开机后第一轮强制对齐一次。
+prev=""
+# 上次开机留下的失败计数不带过来，免得开机就躺平
+echo 0 > "$FAILCNT" 2>/dev/null
 
 while true; do
     sync_intent
