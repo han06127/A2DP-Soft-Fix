@@ -107,8 +107,6 @@ sync_intent
 prev=""
 # 上次开机留下的失败计数不带过来，免得开机就躺平
 echo 0 > "$FAILCNT" 2>/dev/null
-# 开机后头 2 分钟 10 秒一轮（等服务稳定、完成首次对齐），之后 60 秒一轮，减少唤醒省电
-fast=0
 
 while true; do
     sync_intent
@@ -175,10 +173,5 @@ while true; do
     fi
 
     prev="$want"
-    if [ "$fast" -lt 12 ]; then
-        fast=$((fast + 1))
-        sleep 10
-    else
-        sleep 60
-    fi
+    sleep 10
 done
