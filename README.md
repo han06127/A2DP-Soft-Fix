@@ -8,7 +8,7 @@
 
 ## 下载
 
-- **GitHub**：[A2DP-Soft-Fix v1.0.10](https://github.com/han06127/A2DP-Soft-Fix/releases/latest)
+- **GitHub**：[A2DP-Soft-Fix v1.0.11](https://github.com/han06127/A2DP-Soft-Fix/releases/latest)
 - **Gitee**：[A2DP-Soft-Fix-v1.0.10.apk](https://gitee.com/han0612/A2DP-Soft-Fix/releases/download/v1.0.10/A2DP-Soft-Fix-v1.0.10.apk)
 
 ---
