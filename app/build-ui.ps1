@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Sdk = $env:ANDROID_HOME,
     [string]$Jbr = $env:JAVA_HOME,
     [string]$KsFile = "",
@@ -52,8 +52,13 @@ Write-Output "exit=$LASTEXITCODE"
 
 Write-Output "=== 2. app classes ==="
 $appSrc = @(Get-ChildItem "$proj\src\com\example\a2dpfix" -Filter *.java | ForEach-Object { $_.FullName })
-& "$Jbr\bin\javac.exe" --release 17 -encoding UTF-8 -classpath "$androidJar;$api;$libs" -d $out $appSrc 2>&1
-Write-Output "exit=$LASTEXITCODE"
+$eap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+& "$Jbr\bin\javac.exe" --release 17 -encoding UTF-8 -classpath "$androidJar;$api;$libs" -d $out $appSrc 2>&1 | ForEach-Object { Write-Output "$_" }
+$rc = $LASTEXITCODE
+$ErrorActionPreference = $eap
+Write-Output "exit=$rc"
+if ($rc -ne 0) { throw "javac 编译失败" }
 
 Write-Output "=== 3. d8 ==="
 $classes = @(Get-ChildItem $out -Recurse -Filter *.class | ForEach-Object { $_.FullName })
@@ -70,6 +75,7 @@ Write-Output "exit=$LASTEXITCODE"
 
 Write-Output "=== 5. 打包 assets ==="
 Add-Type -AssemblyName System.IO.Compression.FileSystem
+Add-Type -AssemblyName System.IO.Compression
 $zip = [System.IO.Compression.ZipFile]::Open("$proj\app-unaligned.apk", [System.IO.Compression.ZipArchiveMode]::Update)
 foreach ($pair in @(
         @("classes.dex", "$out\classes.dex"),

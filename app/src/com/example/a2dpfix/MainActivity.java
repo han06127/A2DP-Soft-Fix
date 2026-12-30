@@ -2,7 +2,9 @@ package com.example.a2dpfix;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.UiModeManager;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
@@ -33,6 +35,7 @@ public class MainActivity extends Activity {
     private FrameLayout pages;
     private View pageHome, pageHelp, pageSettings, pageAbout, pageOobe;
     private LinearLayout navWrap;
+    private int selectedTab = 0;
     private final Ui.Icon[] navIcons = new Ui.Icon[4];
     private final TextView[] navLabs = new TextView[4];
 
@@ -81,13 +84,21 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        boolean dark = resolveDarkTheme();
+        Ui.applyTheme(dark);
+        setTheme(dark ? android.R.style.Theme_DeviceDefault_NoActionBar
+                : android.R.style.Theme_DeviceDefault_Light_NoActionBar);
         super.onCreate(savedInstanceState);
+        syncSystemNightMode(themeMode());
 
-        // 浅色状态栏 / 导航栏，跟卡片底色一致
+        // 状态栏 / 导航栏跟当前主题一致
         getWindow().setStatusBarColor(Ui.BG);
-        getWindow().setNavigationBarColor(0xFFFFFFFF);
-        int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-        if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        getWindow().setNavigationBarColor(Ui.CARD);
+        int flags = 0;
+        if (!Ui.isDark) {
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
         getWindow().getDecorView().setSystemUiVisibility(flags);
 
         LinearLayout root = new LinearLayout(this);
@@ -116,11 +127,80 @@ public class MainActivity extends Activity {
 
         boolean oobeDone = getSharedPreferences("ui", MODE_PRIVATE).getBoolean("oobe_done", false);
         if (oobeDone) {
-            selectTab(0);
+            int tab = savedInstanceState != null ? savedInstanceState.getInt("selected_tab", 0) : 0;
+            selectTab(Math.max(0, Math.min(3, tab)));
         } else {
             showOobe();
         }
         refresh();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt("selected_tab", selectedTab);
+    }
+
+    private String themeMode() {
+        String mode = getSharedPreferences("ui", MODE_PRIVATE).getString("theme_mode", "system");
+        return "light".equals(mode) || "dark".equals(mode) ? mode : "system";
+    }
+
+    private boolean resolveDarkTheme() {
+        String mode = themeMode();
+        if ("dark".equals(mode)) return true;
+        if ("light".equals(mode)) return false;
+        return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private String themeModeLabel() {
+        String mode = themeMode();
+        if ("light".equals(mode)) return "关闭";
+        if ("dark".equals(mode)) return "开启";
+        return "跟随系统";
+    }
+
+    private void applyThemeMode(String mode) {
+        if (mode == null || mode.equals(themeMode())) return;
+        getSharedPreferences("ui", MODE_PRIVATE).edit().putString("theme_mode", mode).apply();
+        syncSystemNightMode(mode);
+        recreate();
+    }
+
+    /**
+     * 把 App 内选的主题同步给系统的“应用级深色模式”，这样冷启动开屏和
+     * Activity 重建时的窗口底色也能用对 values / values-night。
+     * 仅 Android 12+ 有这个接口；更老的系统仍然只影响应用内界面。
+     */
+    private void syncSystemNightMode(String mode) {
+        if (Build.VERSION.SDK_INT < 31) return;
+        try {
+            UiModeManager um = (UiModeManager) getSystemService(UI_MODE_SERVICE);
+            if (um == null) return;
+            int nightMode;
+            if ("dark".equals(mode)) nightMode = UiModeManager.MODE_NIGHT_YES;
+            else if ("light".equals(mode)) nightMode = UiModeManager.MODE_NIGHT_NO;
+            else nightMode = UiModeManager.MODE_NIGHT_AUTO;
+            um.setApplicationNightMode(nightMode);
+        } catch (Throwable ignored) {
+            // 个别 ROM 可能不支持/拒绝；不影响应用内手动主题
+        }
+    }
+
+    private void chooseThemeMode() {
+        final String[] values = {"system", "dark", "light"};
+        final String[] labels = {"跟随系统", "开启", "关闭"};
+        String current = themeMode();
+        int checked = "dark".equals(current) ? 1 : "light".equals(current) ? 2 : 0;
+        new AlertDialog.Builder(this)
+                .setTitle("深色模式")
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    applyThemeMode(values[which]);
+                })
+                .setNegativeButton("取消", null)
+                .show();
     }
 
     // ------------------------------------------------------------------ 主页
@@ -277,6 +357,15 @@ public class MainActivity extends Activity {
         sv.addView(col);
 
         col.addView(Ui.text(this, "设置", 30, Ui.TEXT, true), Ui.mb(this, 14));
+
+        // 外观
+        LinearLayout c0 = Ui.card(this);
+        c0.addView(Ui.text(this, "外观", 16, Ui.TEXT, true), Ui.mb(this, 8));
+        c0.addView(para("深色模式会改变背景、卡片、文字和状态色；开启强制深色，关闭强制浅色，跟随系统随系统外观切换。"));
+        TextView bTheme = secondBtn("深色模式：" + themeModeLabel());
+        Ui.tap(bTheme, this::chooseThemeMode);
+        c0.addView(bTheme, Ui.mt(this, 10));
+        col.addView(c0, Ui.mb(this, 12));
 
         // 高级操作
         LinearLayout c1 = Ui.card(this);
@@ -799,7 +888,7 @@ public class MainActivity extends Activity {
 
     private LinearLayout buildNav() {
         LinearLayout wrap = Ui.column(this);
-        wrap.setBackgroundColor(0xFFFFFFFF);
+        wrap.setBackgroundColor(Ui.CARD);
 
         View line = new View(this);
         line.setBackgroundColor(Ui.HAIR);
@@ -831,6 +920,7 @@ public class MainActivity extends Activity {
     }
 
     private void selectTab(int i) {
+        selectedTab = i;
         if (pageOobe != null) pageOobe.setVisibility(View.GONE);
         if (navWrap != null) navWrap.setVisibility(View.VISIBLE);
         pageHome.setVisibility(i == 0 ? View.VISIBLE : View.GONE);

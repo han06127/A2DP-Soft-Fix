@@ -21,21 +21,52 @@ import android.widget.TextView;
 final class Ui {
     private Ui() {}
 
-    // 背景 / 文字
-    static final int BG = 0xFFF6F6F8;
-    static final int CARD = 0xFFFFFFFF;
-    static final int TEXT = 0xFF1C1C1E;
-    static final int TEXT2 = 0xFF8A8A8E;
-    static final int TEXT3 = 0xFFB6B6BB;
-    static final int HAIR = 0x12000000;
+    // 背景 / 文字（运行时按浅色 / 深色切换，见 applyTheme）
+    static int BG = 0xFFF6F6F8;
+    static int CARD = 0xFFFFFFFF;
+    static int TEXT = 0xFF1C1C1E;
+    static int TEXT2 = 0xFF8A8A8E;
+    static int TEXT3 = 0xFFB6B6BB;
+    static int HAIR = 0x12000000;
 
     // 状态色（底 / 字 / 环）
-    static final int OK_BG = 0xFFE4F6E8, OK_FG = 0xFF1E7B3C, OK_RING = 0xFF35BC6A;
-    static final int WARN_BG = 0xFFFDF2E2, WARN_FG = 0xFF8A5A12, WARN_RING = 0xFFF0A02C;
-    static final int BAD_BG = 0xFFFDE9E9, BAD_FG = 0xFF9B2C2C, BAD_RING = 0xFFE05656;
-    static final int NEUT_BG = 0xFFEFEFF3, NEUT_FG = 0xFF5C5C64, NEUT_RING = 0xFF9A9AA0;
+    static int OK_BG = 0xFFE4F6E8, OK_FG = 0xFF1E7B3C, OK_RING = 0xFF35BC6A;
+    static int WARN_BG = 0xFFFDF2E2, WARN_FG = 0xFF8A5A12, WARN_RING = 0xFFF0A02C;
+    static int BAD_BG = 0xFFFDE9E9, BAD_FG = 0xFF9B2C2C, BAD_RING = 0xFFE05656;
+    static int NEUT_BG = 0xFFEFEFF3, NEUT_FG = 0xFF5C5C64, NEUT_RING = 0xFF9A9AA0;
 
-    static final int DARK_BTN = 0xFF1E7B3C;
+    static int DARK_BTN = 0xFF1E7B3C;
+    static boolean isDark = false;
+
+    /** 应用浅色 / 深色调色板；Activity 重建时调用。 */
+    static void applyTheme(boolean dark) {
+        isDark = dark;
+        if (dark) {
+            BG = 0xFF0F1115;
+            CARD = 0xFF1C1F25;
+            TEXT = 0xFFF2F3F5;
+            TEXT2 = 0xFFA2A5AD;
+            TEXT3 = 0xFF747780;
+            HAIR = 0x24FFFFFF;
+            OK_BG = 0xFF173323; OK_FG = 0xFF6EDC93; OK_RING = 0xFF45C773;
+            WARN_BG = 0xFF3A2C16; WARN_FG = 0xFFF2B45C; WARN_RING = 0xFFF0A02C;
+            BAD_BG = 0xFF3B1D20; BAD_FG = 0xFFFF9B9B; BAD_RING = 0xFFE05656;
+            NEUT_BG = 0xFF272930; NEUT_FG = 0xFFB4B6BD; NEUT_RING = 0xFF9A9AA0;
+            DARK_BTN = 0xFF2A8C4A;
+        } else {
+            BG = 0xFFF6F6F8;
+            CARD = 0xFFFFFFFF;
+            TEXT = 0xFF1C1C1E;
+            TEXT2 = 0xFF8A8A8E;
+            TEXT3 = 0xFFB6B6BB;
+            HAIR = 0x12000000;
+            OK_BG = 0xFFE4F6E8; OK_FG = 0xFF1E7B3C; OK_RING = 0xFF35BC6A;
+            WARN_BG = 0xFFFDF2E2; WARN_FG = 0xFF8A5A12; WARN_RING = 0xFFF0A02C;
+            BAD_BG = 0xFFFDE9E9; BAD_FG = 0xFF9B2C2C; BAD_RING = 0xFFE05656;
+            NEUT_BG = 0xFFEFEFF3; NEUT_FG = 0xFF5C5C64; NEUT_RING = 0xFF9A9AA0;
+            DARK_BTN = 0xFF1E7B3C;
+        }
+    }
 
     static int dp(Context c, float v) {
         return Math.round(v * c.getResources().getDisplayMetrics().density);
